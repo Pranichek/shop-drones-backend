@@ -1,13 +1,10 @@
 import express from "express";
+import cors from "cors";
+import type { Config } from "./config.js";
 
-const PORT = 3000;
-
-const app = express();
-
-app.get("/check", (_req, res) => {
-    res.status(200).json({ message: "ok" })
-})
-
-app.listen(PORT, () => {
-    console.log(`server is listening on ${PORT}`)
-})
+export function createApp(config: typeof Config) {
+    const app = express();
+	app.use(cors({ origin: config.crossOrigin, credentials: true }));
+	app.use(express.json());;
+	return app;
+}
