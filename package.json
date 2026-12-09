@@ -1,0 +1,42 @@
+{
+	"name": "js-practice-drones",
+	"version": "1.0.0",
+	"description": "",
+	"main": "index.js",
+	"scripts": {
+		"dev": "tsx watch src/app.ts",
+		"typecheck": "tsc --noEmit",
+		"build": "tsc",
+		"start": "node dist/app.js",
+		"contract:emit": "prisma contract emit",
+		"db:migrate": "prisma db migrate",
+		"format": "biome format --write .",
+		"check": "biome check .",
+		"check:fix": "biome check --write ."
+	},
+	"keywords": [],
+	"author": "",
+	"license": "ISC",
+	"type": "module",
+	"devDependencies": {
+		"@biomejs/biome": "^2.6.8",
+		"@prisma/cli-engine": "^0.10.4",
+		"@types/cookie-parser": "^1.4.10",
+		"@types/cors": "^2.8.19",
+		"@types/express": "^5.0.6",
+		"@types/node": "^24.19.4",
+		"prisma": "8.0.0-rc.42",
+		"tsx": "^4.23.15",
+		"typescript": "6.0.3"
+	},
+	"dependencies": {
+		"@prisma/orm-postgres": "8.0.0-rc.28",
+		"cookie-parser": "^1.4.7",
+		"cors": "^2.8.6",
+		"dotenv": "^17.4.2",
+		"express": "^5.3.0",
+		"node": "^26.14.0",
+		"zod": "^4.6.7"
+	},
+	"overrides": {}
+}
