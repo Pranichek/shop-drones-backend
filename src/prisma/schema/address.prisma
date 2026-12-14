@@ -1,0 +1,14 @@
+// use prisma-8
+
+model Address {
+  id        Int     @id @default(autoincrement())
+  userId    Int
+  city      String
+  street    String
+  house     String
+  apartment String?
+  entrance  String?
+  isDefault Boolean @default(false)
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders    Order[]
+}

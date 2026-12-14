@@ -1,13 +1,22 @@
+import cookieParser from "cookie-parser";
+import cors from "cors";
 import express from "express";
-
-const PORT = 3000;
+import { config } from "./config.js";
+import { errorHandler } from "./transport/middlewares/error-handler.js";
+import { notFoundHandler } from "./transport/middlewares/not-found-handler.js";
+import { apiRouter } from "./transport/routers/index.js";
 
 const app = express();
 
-app.get("/check", (_req, res) => {
-    res.status(200).json({ message: "ok" })
-})
+app.use(cors({ origin: "http://localhost:5173", credentials: true }));
+app.use(express.json());
+app.use(cookieParser());
 
-app.listen(PORT, () => {
-    console.log(`server is listening on ${PORT}`)
-})
+app.use("/api", apiRouter);
+
+app.use(notFoundHandler);
+app.use(errorHandler);
+
+app.listen(config.port, () => {
+	console.log(`server is listening on ${config.port}`);
+});
