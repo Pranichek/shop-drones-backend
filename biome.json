@@ -9,7 +9,7 @@
 		"ignoreUnknown": true,
 		"includes": [
 			"**",
-			"!prisma-8.md",
+			"!!migrations",
 			"!!src/prisma/contract.d.ts",
 			"!!src/prisma/contract.json"
 		]

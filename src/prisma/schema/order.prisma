@@ -1,0 +1,48 @@
+// use prisma-8
+
+enum OrderStatus {
+  CREATED
+  PACKING
+  SHIPPED
+  DELIVERED
+  RECEIVED
+  CANCELLED
+}
+
+enum DeliveryMethod {
+  NP_POSTOMAT
+  NP_BRANCH
+  NP_COURIER
+  KYIV_EXPRESS
+}
+
+enum PaymentMethod {
+  ON_DELIVERY
+  CARD_ONLINE
+  PRIVAT_PAY
+  APPLE_PAY
+  GOOGLE_PAY
+  MONOPAY
+}
+
+model Order {
+  id                  Int            @id @default(autoincrement())
+  userId              Int
+  addressId           Int?
+  createdAt           DateTime       @default(now())
+  totalAmount         Int
+  comment             String?
+  status              OrderStatus    @default(CREATED)
+  recipientLastName   String
+  recipientFirstName  String
+  recipientMiddleName String?
+  recipientPhone      String
+  recipientEmail      String
+  deliveryMethod      DeliveryMethod
+  novaPoshtaPoint     String?
+  trackingNumber      String?
+  paymentMethod       PaymentMethod
+  user                User           @relation(fields: [userId], references: [id])
+  address             Address?       @relation(fields: [addressId], references: [id], onDelete: SetNull)
+  items               OrderItem[]
+}

@@ -9,6 +9,7 @@
 		"build": "tsc",
 		"start": "node dist/app.js",
 		"contract:emit": "prisma contract emit",
+		"migration:plan": "prisma migration plan",
 		"db:migrate": "prisma db migrate",
 		"format": "biome format --write .",
 		"check": "biome check .",
@@ -35,7 +36,6 @@
 		"cors": "^2.8.6",
 		"dotenv": "^17.4.2",
 		"express": "^5.3.0",
-		"node": "^26.14.0",
 		"zod": "^4.6.7"
 	},
 	"overrides": {}

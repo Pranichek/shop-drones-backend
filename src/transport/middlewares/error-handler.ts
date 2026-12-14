@@ -1,6 +1,10 @@
 import type { ErrorRequestHandler, Response } from "express";
 import { ZodError } from "zod";
-import { AppError, InvalidDataError, ValidationError } from "../errors.js";
+import {
+	AppError,
+	InvalidDataError,
+	ValidationError,
+} from "../../shared/errors.js";
 
 interface ErrorResponseBody {
 	error: {
@@ -15,7 +19,8 @@ function formatZodIssues(error: ZodError): Array<{
 	message: string;
 }> {
 	return error.issues.map((issue) => ({
-		path: issue.path.length > 0 ? issue.path.map(String).join(".") : "(root)",
+		path:
+			issue.path.length > 0 ? issue.path.map(String).join(".") : "(root)",
 		message: issue.message,
 	}));
 }
@@ -61,7 +66,6 @@ function sendError(res: Response, error: AppError): void {
 
 	res.status(error.statusCode).json(body);
 }
-
 
 export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
 	if (res.headersSent) {
