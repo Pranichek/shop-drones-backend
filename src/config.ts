@@ -23,4 +23,17 @@ function positiveInt(name: string, fallback: number): number {
 export const config = {
 	port: positiveInt("PORT", 3000),
 	databaseUrl: required("DATABASE_URL"),
+	isProduction: process.env.NODE_ENV === "production",
+	passwordPepper: Buffer.from(required("PASSWORD_PEPPER"), "hex"),
+	jwt: {
+		accessSecret: required("JWT_ACCESS_SECRET"),
+		refreshSecret: required("JWT_REFRESH_SECRET"),
+		accessTtlMs: positiveInt("TOKEN_ACCESS_TIME", 15 * 60 * 1000),
+		refreshTtlMs: positiveInt(
+			"TOKEN_REFRESH_TIME",
+			7 * 24 * 60 * 60 * 1000,
+		),
+	},
 };
+
+export type Config = typeof config;
