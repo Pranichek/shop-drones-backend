@@ -1,13 +1,14 @@
 // use prisma-8
+
 model User {
-    id       Int      @id @default(autoincrement())
-    email    String   @unique
-    passwordHash String
-    firstName String
-    lastName  String
-    middleName String
-    phone    String
-    birthDate DateTime
-    createdAt DateTime @default(now())
-    sessions RefreshSession[]
+  id           Int              @id @default(autoincrement())
+  email        String           @unique
+  passwordHash String
+  firstName    String?
+  lastName     String?
+  middleName   String?
+  phone        String?
+  birthDate    DateTime?
+  createdAt    DateTime         @default(now())
+  sessions     RefreshSession[]
 }

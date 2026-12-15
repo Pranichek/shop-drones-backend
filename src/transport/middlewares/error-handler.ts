@@ -34,6 +34,7 @@ export function errorHandler(
 		error.type === "entity.parse.failed"
 	) {
 		res.status(400).json({ message: "Invalid JSON" });
+		return;
 	}
 
 	console.log(error);

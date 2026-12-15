@@ -13,3 +13,5 @@ export const db = postgres({
 	contract: contractFromJson<Contract>(contractJson),
 	url: databaseUrl,
 });
+
+export type Database = typeof db;
