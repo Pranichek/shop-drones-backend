@@ -2,7 +2,7 @@ export interface User {
 	id: number;
 	email: string;
 	passwordHash: string;
-	firstName: string;
+	firstName: string | null;
 	lastName: string | null;
 	middleName: string | null;
 	phone: string | null;
@@ -10,10 +10,12 @@ export interface User {
 	createdAt: Date;
 }
 
+export type PublicUser = Pick<User, "id" | "email">;
+
 export interface NewUser {
 	email: string;
 	passwordHash: string;
-	firstName: string;
+	firstName?: string | null;
 	lastName?: string | null;
 	middleName?: string | null;
 	phone?: string | null;

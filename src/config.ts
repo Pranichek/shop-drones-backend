@@ -24,7 +24,7 @@ export const config = {
 	port: positiveInt("PORT", 3000),
 	databaseUrl: required("DATABASE_URL"),
 	isProduction: process.env.NODE_ENV === "production",
-	passwordPepper: Buffer.from(required("PASSWORD_PEPPER"), "hex"),
+	passwordPepper: required("PASSWORD_PEPPER"),
 	jwt: {
 		accessSecret: required("JWT_ACCESS_SECRET"),
 		refreshSecret: required("JWT_REFRESH_SECRET"),

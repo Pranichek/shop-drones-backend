@@ -1,6 +1,6 @@
 import type { UserRepository } from "../domain/user/repository.js";
 import { db } from "../prisma/db.js";
-import { AlreadyExistsError } from "../shared/errors.js";
+import { ConflictError } from "../shared/errors.js";
 
 export function createUserRepository(): UserRepository {
 	const users = db.orm.public.User;
@@ -15,7 +15,7 @@ export function createUserRepository(): UserRepository {
 					"constraint" in error &&
 					error.constraint === "User_email_key"
 				) {
-					throw new AlreadyExistsError("Email already exists");
+					throw new ConflictError("Email");
 				}
 				throw error;
 			}
