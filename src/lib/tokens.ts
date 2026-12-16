@@ -30,8 +30,30 @@ export function createTokenService(options: TokenServiceOptions): TokenService {
 			});
 			return token;
 		},
-
 		verifyAccess(token) {
+			try {
+				const payload = jwt.verify(token, options.accessSecret, {
+					algorithms: ["HS256"],
+				});
+
+				if (
+					typeof payload === "string" ||
+					typeof payload.sub !== "string"
+				) {
+					throw new Error();
+				}
+
+				const userId = Number(payload.sub);
+				if (!Number.isSafeInteger(userId) || userId <= 0) {
+					throw new Error();
+				}
+
+				return userId;
+			} catch {
+				throw new UnauthorizedError();
+			}
+		},
+		verifyRefresh(token) {
 			try {
 				const payload = jwt.verify(token, options.refreshSecret, {
 					algorithms: ["HS256"],
@@ -56,29 +78,7 @@ export function createTokenService(options: TokenServiceOptions): TokenService {
 				throw new UnauthorizedError();
 			}
 		},
-		verifyRefresh(token) {
-			try {
-				const payload = jwt.verify(token, options.accessSecret, {
-					algorithms: ["HS256"],
-				});
 
-				if (
-					typeof payload === "string" ||
-					typeof payload.sub !== "string"
-				) {
-					throw new Error();
-				}
-
-				const userId = Number(payload.sub);
-				if (!Number.isSafeInteger(userId) || userId <= 0) {
-					throw new Error();
-				}
-
-				return userId;
-			} catch {
-				throw new UnauthorizedError();
-			}
-		},
 		hash(token) {
 			return createHash("sha256").update(token).digest("hex");
 		},
