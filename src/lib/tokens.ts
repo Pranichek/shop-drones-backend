@@ -3,84 +3,100 @@ import jwt from "jsonwebtoken";
 import type { TokenService } from "../services/auth/auth.types.js";
 import { UnauthorizedError } from "../shared/errors.js";
 
+type TokenKind = "access" | "refresh" | "email";
+
 export interface TokenServiceOptions {
 	accessSecret: string;
 	refreshSecret: string;
+	emailSecret: string;
 	accessTtlMs: number;
 	refreshTtlMs: number;
+	emailTtlMs: number;
+}
+
+interface SignParams {
+	subjectId: number;
+	type: TokenKind;
+	secret: string;
+	ttlMs: number;
+}
+
+interface VerifyParams {
+	token: string;
+	type: TokenKind;
+	secret: string;
 }
 
 export function createTokenService(options: TokenServiceOptions): TokenService {
+	function sign({ subjectId, type, secret, ttlMs }: SignParams): string {
+		return jwt.sign({ type }, secret, {
+			algorithm: "HS256",
+			subject: String(subjectId),
+			expiresIn: Math.floor(ttlMs / 1000),
+			jwtid: randomUUID(),
+		});
+	}
+
+	function verify({ token, type, secret }: VerifyParams): number {
+		try {
+			const data = jwt.verify(token, secret, { algorithms: ["HS256"] });
+			if (
+				typeof data === "string" ||
+				data.type !== type ||
+				typeof data.sub !== "string"
+			) {
+				throw new Error();
+			}
+			const subjectId = Number(data.sub);
+			if (!Number.isSafeInteger(subjectId) || subjectId <= 0) {
+				throw new Error();
+			}
+			return subjectId;
+		} catch {
+			throw new UnauthorizedError();
+		}
+	}
+
 	return {
-		signAccess(userId) {
-			const token = jwt.sign({}, options.accessSecret, {
-				algorithm: "HS256",
-				subject: String(userId),
-				expiresIn: Math.floor(options.accessTtlMs / 1000),
-			});
-
-			return token;
-		},
-		signRefresh(userId) {
-			const token = jwt.sign({ type: "refresh" }, options.refreshSecret, {
-				algorithm: "HS256",
-				subject: String(userId),
-				expiresIn: Math.floor(options.refreshTtlMs / 1000),
-				jwtid: randomUUID(),
-			});
-			return token;
-		},
-		verifyAccess(token) {
-			try {
-				const payload = jwt.verify(token, options.accessSecret, {
-					algorithms: ["HS256"],
-				});
-
-				if (
-					typeof payload === "string" ||
-					typeof payload.sub !== "string"
-				) {
-					throw new Error();
-				}
-
-				const userId = Number(payload.sub);
-				if (!Number.isSafeInteger(userId) || userId <= 0) {
-					throw new Error();
-				}
-
-				return userId;
-			} catch {
-				throw new UnauthorizedError();
-			}
-		},
-		verifyRefresh(token) {
-			try {
-				const payload = jwt.verify(token, options.refreshSecret, {
-					algorithms: ["HS256"],
-				});
-
-				if (
-					typeof payload === "string" ||
-					payload.type !== "refresh" ||
-					typeof payload.sub !== "string"
-				) {
-					throw new Error();
-				}
-
-				const userId = Number(payload.sub);
-
-				if (!Number.isSafeInteger(userId) || userId <= 0) {
-					throw new Error();
-				}
-
-				return userId;
-			} catch {
-				throw new UnauthorizedError();
-			}
-		},
-
-		hash(token) {
-			return createHash("sha256").update(token).digest("hex");
-		},
+		signAccess: (userId) =>
+			sign({
+				subjectId: userId,
+				type: "access",
+				secret: options.accessSecret,
+				ttlMs: options.accessTtlMs,
+			}),
+		signRefresh: (userId) =>
+			sign({
+				subjectId: userId,
+				type: "refresh",
+				secret: options.refreshSecret,
+				ttlMs: options.refreshTtlMs,
+			}),
+		signEmail: (pendingId) =>
+			sign({
+				subjectId: pendingId,
+				type: "email",
+				secret: options.emailSecret,
+				ttlMs: options.emailTtlMs,
+			}),
+		verifyAccess: (token) =>
+			verify({
+				token,
+				type: "access",
+				secret: options.accessSecret,
+			}),
+		verifyRefresh: (token) =>
+			verify({
+				token,
+				type: "refresh",
+				secret: options.refreshSecret,
+			}),
+		verifyEmail: (token) =>
+			verify({
+				token,
+				type: "email",
+				secret: options.emailSecret,
+			}),
+		hash: (token) => createHash("sha256").update(token).digest("hex"),
 	};
 }

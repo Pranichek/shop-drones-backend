@@ -1,39 +1,120 @@
-import { UnauthorizedError } from "../../shared/errors.js";
-import type { AuthService, AuthServiceDeps } from "./auth.types.js";
+import type { PendingRegistration } from "../../domain/pending-registration/entity.js";
+import type { User } from "../../domain/user/entity.js";
+import { ConflictError, UnauthorizedError } from "../../shared/errors.js";
+import type { AuthResult, AuthService, AuthServiceDeps } from "./auth.types.js";
 
 export function createAuthService(deps: AuthServiceDeps): AuthService {
-	const { users, sessions, passwords, tokens, refreshTtlMs } = deps;
+	const {
+		users,
+		pendingRegistrations,
+		sessions,
+		passwords,
+		tokens,
+		mailer,
+		refreshTtlMs,
+		emailTtlMs,
+		verificationUrl,
+	} = deps;
+
+	async function createSessionTokens(user: User): Promise<AuthResult> {
+		const accessToken = tokens.signAccess(user.id);
+		const refreshToken = tokens.signRefresh(user.id);
+
+		await sessions.create({
+			userId: user.id,
+			tokenHash: tokens.hash(refreshToken),
+			expiresAt: new Date(Date.now() + refreshTtlMs),
+		});
+
+		return {
+			user: {
+				id: user.id,
+				email: user.email,
+			},
+			accessToken,
+			refreshToken,
+		};
+	}
+
+	async function sendVerification(
+		pending: PendingRegistration,
+	): Promise<void> {
+		const emailToken = tokens.signEmail(pending.id);
+		const link = `${verificationUrl}?token=${encodeURIComponent(emailToken)}`;
+		await mailer.sendVerificationEmail(pending.email, link);
+	}
 
 	return {
 		async register(input) {
+			const email = input.email.trim().toLowerCase();
+			if (await users.getByEmail(email)) {
+				throw new ConflictError("Email");
+			}
+
 			const passwordHash = await passwords.hash(input.password);
+			const pending = await pendingRegistrations.upsert({
+				email,
+				passwordHash,
+				expiresAt: new Date(Date.now() + emailTtlMs),
+			});
+
+			await sendVerification(pending);
+		},
+
+		async verifyEmail(token) {
+			const pendingId = tokens.verifyEmail(token);
+			const pending = await pendingRegistrations.getById(pendingId);
+
+			if (!pending) {
+				throw new UnauthorizedError(
+					"Invalid or expired verification token",
+				);
+			}
+
+			if (pending.expiresAt.getTime() <= Date.now()) {
+				await pendingRegistrations.deleteById(pending.id);
+				throw new UnauthorizedError(
+					"Invalid or expired verification token",
+				);
+			}
+
+			if (await users.getByEmail(pending.email)) {
+				await pendingRegistrations.deleteById(pending.id);
+				throw new ConflictError("Email");
+			}
 
 			const user = await users.create({
-				email: input.email,
-				passwordHash: passwordHash,
+				email: pending.email,
+				passwordHash: pending.passwordHash,
 			});
 
-			const accessToken = tokens.signAccess(user.id);
-			const refreshToken = tokens.signRefresh(user.id);
+			await pendingRegistrations.deleteById(pending.id);
+			return createSessionTokens(user);
+		},
 
-			await sessions.create({
-				userId: user.id,
-				tokenHash: tokens.hash(refreshToken),
-				expiresAt: new Date(Date.now() + refreshTtlMs),
+		async resendVerification(emailInput) {
+			const email = emailInput.trim().toLowerCase();
+			if (await users.getByEmail(email)) {
+				return;
+			}
+
+			const pending = await pendingRegistrations.getByEmail(email);
+			if (!pending) {
+				return;
+			}
+
+			const updated = await pendingRegistrations.upsert({
+				email: pending.email,
+				passwordHash: pending.passwordHash,
+				expiresAt: new Date(Date.now() + emailTtlMs),
 			});
 
-			return {
-				user: {
-					id: user.id,
-					email: user.email,
-				},
-				accessToken: accessToken,
-				refreshToken: refreshToken,
-			};
+			await sendVerification(updated);
 		},
 
 		async login(input) {
-			const user = await users.getByEmail(input.email);
+			const email = input.email.trim().toLowerCase();
+			const user = await users.getByEmail(email);
 
 			if (
 				!user ||
@@ -42,23 +123,7 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
 				throw new UnauthorizedError("Invalid email or password");
 			}
 
-			const accessToken = tokens.signAccess(user.id);
-			const refreshToken = tokens.signRefresh(user.id);
-
-			await sessions.create({
-				userId: user.id,
-				tokenHash: tokens.hash(refreshToken),
-				expiresAt: new Date(Date.now() + refreshTtlMs),
-			});
-
-			return {
-				user: {
-					id: user.id,
-					email: user.email,
-				},
-				accessToken: accessToken,
-				refreshToken: refreshToken,
-			};
+			return createSessionTokens(user);
 		},
 
 		async refresh(refreshToken) {
@@ -91,6 +156,7 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
 				refreshToken: newRefreshToken,
 			};
 		},
+
 		async logout(refreshToken) {
 			if (!refreshToken) {
 				return;
