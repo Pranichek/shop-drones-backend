@@ -1,50 +1,37 @@
-export type ErrorDetails = unknown;
+export interface ValidationIssue {
+	path: string;
+	message: string;
+}
 
 export class AppError extends Error {
-	readonly statusCode: number;
-	readonly code: string;
-	readonly details?: ErrorDetails;
+	readonly status: number;
 
-	constructor(
-		message: string,
-		statusCode = 500,
-		code = "INTERNAL_SERVER_ERROR",
-		details?: ErrorDetails,
-	) {
+	constructor(message: string, status: number) {
 		super(message);
-		this.name = new.target.name;
-		this.statusCode = statusCode;
-		this.code = code;
-		this.details = details;
+		this.status = status;
 	}
 }
 
 export class NotFoundError extends AppError {
-	constructor(message = "Resource not found", details?: ErrorDetails) {
-		super(message, 404, "NOT_FOUND", details);
+	constructor(resource: string) {
+		super(`${resource} not found`, 404);
 	}
 }
-
-export class AlreadyExistsError extends AppError {
-	constructor(message = "Resource already exists", details?: ErrorDetails) {
-		super(message, 409, "ALREADY_EXISTS", details);
+export class ConflictError extends AppError {
+	constructor(resource: string) {
+		super(`${resource} already exists`, 409);
 	}
 }
-
-export class InvalidDataError extends AppError {
-	constructor(message = "Invalid data", details?: ErrorDetails) {
-		super(message, 400, "INVALID_DATA", details);
-	}
-}
-
 export class UnauthorizedError extends AppError {
-	constructor(message = "Unauthorized", details?: ErrorDetails) {
-		super(message, 401, "UNAUTHORIZED", details);
+	constructor(message = "Unauthorized") {
+		super(message, 401);
 	}
 }
-
 export class ValidationError extends AppError {
-	constructor(message = "Validation failed", details?: ErrorDetails) {
-		super(message, 422, "VALIDATION_ERROR", details);
+	readonly errors: ValidationIssue[];
+
+	constructor(message: string, errors: ValidationIssue[]) {
+		super(message, 422);
+		this.errors = errors;
 	}
 }
