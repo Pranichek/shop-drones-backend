@@ -1,7 +1,8 @@
 import { type RequestHandler, Router } from "express";
-import { validateRequest } from "../../middleware/validate-request.js";
+import { AUTH_ROUTES } from "../../shared/constants.js";
 import { loginSchema, registerSchema } from "../dto/auth/requests.js";
 import type { AuthHandlers } from "../handlers/auth.js";
+import { validate } from "../middlewares/validate.js";
 
 export function createAuthRouter(
 	handlers: AuthHandlers,
@@ -9,13 +10,13 @@ export function createAuthRouter(
 ): Router {
 	const router = Router();
 	router.post(
-		"/register",
-		validateRequest({ body: registerSchema }),
+		AUTH_ROUTES.REGISTER,
+		validate(registerSchema),
 		handlers.register,
 	);
-	router.post("/login", validateRequest({ body: loginSchema }), handlers.login);
-	router.post("/refresh", handlers.refresh);
-	router.get("/me", requireAuth, handlers.me);
-	router.post("/logout", handlers.logout);
+	router.post(AUTH_ROUTES.LOGIN, validate(loginSchema), handlers.login);
+	router.post(AUTH_ROUTES.REFRESH, handlers.refresh);
+	router.get(AUTH_ROUTES.ME, requireAuth, handlers.me);
+	router.post(AUTH_ROUTES.LOGOUT, handlers.logout);
 	return router;
 }

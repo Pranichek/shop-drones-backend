@@ -2,6 +2,8 @@ export interface RefreshSession {
 	id: number;
 	userId: number;
 	tokenHash: string;
-	expiresAt: Temporal.Instant;
-	createdAt: Temporal.Instant;
+	expiresAt: Date;
+	createdAt: Date;
 }
+
+export type NewRefreshSession = Omit<RefreshSession, "id" | "createdAt">;

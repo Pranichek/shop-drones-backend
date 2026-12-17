@@ -1,7 +1,16 @@
 import { z } from "zod";
+import type { ValidationIssue } from "../../shared/errors.js";
+
+export interface ErrorResponse {
+	message: string;
+}
 
 export interface MessageResponse {
 	message: string;
+}
+
+export interface ValidationErrorResponse extends ErrorResponse {
+	errors: ValidationIssue[];
 }
 
 export const idParamsSchema = z.object({
