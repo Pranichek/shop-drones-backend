@@ -28,10 +28,12 @@ export const config = {
 	jwt: {
 		accessSecret: required("JWT_ACCESS_SECRET"),
 		refreshSecret: required("JWT_REFRESH_SECRET"),
+		emailSecret: required("JWT_EMAIL_SECRET"),
 		accessTtlMs: positiveInt("TOKEN_ACCESS_TIME", 15 * 60 * 1000),
 		refreshTtlMs: positiveInt(
 			"TOKEN_REFRESH_TIME",
 			7 * 24 * 60 * 60 * 1000,
 		),
+		emailTtlMs: positiveInt("TOKEN_EMAIL_TIME", 30 * 60 * 1000),
 	},
 };
