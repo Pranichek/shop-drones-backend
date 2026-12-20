@@ -9,6 +9,8 @@ export const AUTH_ROUTES = {
 	REFRESH: "/refresh",
 	LOGOUT: "/logout",
 	ME: "/me",
+	VERIFY_EMAIL: "/verify-email",
+	RESEND_VERIFICATION: "/resend-verification",
 };
 
 export const AUTH_COOKIES = {

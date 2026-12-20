@@ -13,3 +13,15 @@ export const loginSchema = z.object({
 	password: z.string().min(1).max(128),
 });
 export type LoginRequest = z.infer<typeof loginSchema>;
+
+export const verifyEmailSchema = z.object({
+	token: z.string().trim().min(1),
+});
+export type VerifyEmailRequest = z.infer<typeof verifyEmailSchema>;
+
+export const resendVerificationSchema = z.object({
+	email,
+});
+export type ResendVerificationRequest = z.infer<
+	typeof resendVerificationSchema
+>;

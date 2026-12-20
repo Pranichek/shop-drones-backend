@@ -1,17 +1,58 @@
-import { UnauthorizedError } from "../../shared/errors.js";
+import { ConflictError, UnauthorizedError } from "../../shared/errors.js";
 import type { AuthService, AuthServiceDeps } from "./auth.types.js";
 
 export function createAuthService(deps: AuthServiceDeps): AuthService {
-	const { users, sessions, passwords, tokens, refreshTtlMs } = deps;
+	const {
+		users,
+		pendings,
+		sessions,
+		passwords,
+		tokens,
+		mailer,
+		refreshTtlMs,
+		emailTtlMs,
+		clientUrl,
+	} = deps;
 
 	return {
 		async register(input) {
+			const existingUser = await users.getByEmail(input.email);
+
+			if (existingUser) {
+				throw new ConflictError("Email");
+			}
+
 			const passwordHash = await passwords.hash(input.password);
 
-			const user = await users.create({
+			const pending = await pendings.upsert({
 				email: input.email,
 				passwordHash: passwordHash,
+				expiresAt: new Date(Date.now() + emailTtlMs),
 			});
+
+			const emailToken = tokens.signEmail(pending.id);
+			const link = `${clientUrl}/verify-email?token=${emailToken}`;
+
+			await mailer.sendVerificationEmail(pending.email, link);
+		},
+
+		async verifyEmail(token) {
+			const pendingId = tokens.verifyEmail(token);
+			const pending = await pendings.getById(pendingId);
+
+			if (!pending) {
+				throw new UnauthorizedError("Invalid or expired link");
+			}
+			if (pending.expiresAt.getTime() <= Date.now()) {
+				throw new UnauthorizedError("Invalid or expired link");
+			}
+
+			const user = await users.create({
+				email: pending.email,
+				passwordHash: pending.passwordHash,
+			});
+
+			await pendings.deleteById(pending.id);
 
 			const accessToken = tokens.signAccess(user.id);
 			const refreshToken = tokens.signRefresh(user.id);
@@ -30,6 +71,25 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
 				accessToken: accessToken,
 				refreshToken: refreshToken,
 			};
+		},
+
+		async resendVerification(email) {
+			const pending = await pendings.getByEmail(email);
+
+			if (!pending) {
+				return;
+			}
+
+			const updated = await pendings.upsert({
+				email: pending.email,
+				passwordHash: pending.passwordHash,
+				expiresAt: new Date(Date.now() + emailTtlMs),
+			});
+
+			const emailToken = tokens.signEmail(updated.id);
+			const link = `${clientUrl}/verify-email?token=${emailToken}`;
+
+			await mailer.sendVerificationEmail(updated.email, link);
 		},
 
 		async login(input) {
