@@ -24,8 +24,10 @@ export interface PasswordHasher {
 export interface TokenService {
 	signAccess(userId: number): string;
 	signRefresh(userId: number): string;
+	signEmail(pendingId: number): string;
 	verifyAccess(token: string): number;
 	verifyRefresh(token: string): number;
+	verifyEmail(token: string): number;
 	hash(token: string): string;
 }
 
