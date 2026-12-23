@@ -25,6 +25,7 @@ export const config = {
 	databaseUrl: required("DATABASE_URL"),
 	isProduction: process.env.NODE_ENV === "production",
 	passwordPepper: required("PASSWORD_PEPPER"),
+	clientUrl: required("CLIENT_URL"),
 	jwt: {
 		accessSecret: required("JWT_ACCESS_SECRET"),
 		refreshSecret: required("JWT_REFRESH_SECRET"),
@@ -35,5 +36,12 @@ export const config = {
 			7 * 24 * 60 * 60 * 1000,
 		),
 		emailTtlMs: positiveInt("TOKEN_EMAIL_TIME", 30 * 60 * 1000),
+	},
+	mail: {
+		host: required("SMTP_HOST"),
+		port: positiveInt("SMTP_PORT", 587),
+		user: required("SMTP_USER"),
+		pass: required("SMTP_PASS"),
+		from: required("MAIL_FROM"),
 	},
 };

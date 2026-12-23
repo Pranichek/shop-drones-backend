@@ -1,6 +1,11 @@
 import type { RefreshSessionRepository } from "../../domain/refresh-session/repository.js";
 import type { PublicUser } from "../../domain/user/entity.js";
 import type { UserRepository } from "../../domain/user/repository.js";
+import type { PendingRegistrationRepository } from "../../domain/pending-registration/repository.js";
+
+export interface Mailer {
+	sendVerificationEmail(to: string, link: string): Promise<void>;
+}
 
 export interface AuthInput {
 	email: string;
@@ -33,14 +38,20 @@ export interface TokenService {
 
 export interface AuthServiceDeps {
 	users: UserRepository;
+	pendings: PendingRegistrationRepository;
 	sessions: RefreshSessionRepository;
 	passwords: PasswordHasher;
 	tokens: TokenService;
+	mailer: Mailer;
 	refreshTtlMs: number;
+	emailTtlMs: number;
+	clientUrl: string;
 }
 
 export interface AuthService {
-	register(input: AuthInput): Promise<AuthResult>;
+	register(input: AuthInput): Promise<void>;
+	verifyEmail(token: string): Promise<AuthResult>;
+	resendVerification(email: string): Promise<void>;
 	login(input: AuthInput): Promise<AuthResult>;
 	refresh(refreshToken: string): Promise<AuthTokens>;
 	logout(refreshToken?: string): Promise<void>;
