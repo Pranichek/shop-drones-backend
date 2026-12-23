@@ -1,7 +1,7 @@
 import nodemailer from "nodemailer";
 import type { Mailer } from "../services/auth/auth.types.js";
 
-export interface mailerOptions {
+export interface MailerOptions {
 	host: string;
 	port: number;
 	user: string;
@@ -9,10 +9,9 @@ export interface mailerOptions {
 	from: string;
 }
 
-export function createMailer(options: mailerOptions): Mailer {
+export function createMailer(options: MailerOptions): Mailer {
 	const transporter = nodemailer.createTransport({
-		//підключення к SMTP
-		host: options.host, //куди під'єднуємся
+		host: options.host,
 		port: options.port,
 		auth: {
 			user: options.user,

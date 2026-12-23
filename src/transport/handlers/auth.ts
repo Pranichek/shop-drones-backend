@@ -42,7 +42,7 @@ export function createAuthHandlers(service: AuthService): AuthHandlers {
 	return {
 		async register(req, res) {
 			await service.register(req.body);
-			res.status(201).json({ message: "User registered successfully" });
+			res.status(202).json({ message: "Check your email" });
 		},
 		async verifyEmail(req, res) {
 			const result = await service.verifyEmail(req.body.token);
