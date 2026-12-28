@@ -1,7 +1,7 @@
+import type { PendingRegistrationRepository } from "../../domain/pending-registration/repository.js";
 import type { RefreshSessionRepository } from "../../domain/refresh-session/repository.js";
 import type { PublicUser } from "../../domain/user/entity.js";
 import type { UserRepository } from "../../domain/user/repository.js";
-import type { PendingRegistrationRepository } from "../../domain/pending-registration/repository.js";
 
 export interface Mailer {
 	sendVerificationEmail(to: string, link: string): Promise<void>;
@@ -29,17 +29,22 @@ export interface PasswordHasher {
 export interface TokenService {
 	signAccess(userId: number): string;
 	signRefresh(userId: number): string;
-	signEmail(pendingId: number): string;
+	createEmailToken(): string;
 	verifyAccess(token: string): number;
 	verifyRefresh(token: string): number;
-	verifyEmail(token: string): number;
 	hash(token: string): string;
 }
 
-export interface AuthServiceDeps {
+export interface AuthRepositories {
 	users: UserRepository;
 	pendings: PendingRegistrationRepository;
 	sessions: RefreshSessionRepository;
+}
+
+export interface AuthServiceDeps extends AuthRepositories {
+	transaction<T>(
+		work: (repositories: AuthRepositories) => Promise<T>,
+	): Promise<T>;
 	passwords: PasswordHasher;
 	tokens: TokenService;
 	mailer: Mailer;

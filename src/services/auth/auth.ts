@@ -6,6 +6,7 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
 		users,
 		pendings,
 		sessions,
+		transaction,
 		passwords,
 		tokens,
 		mailer,
@@ -22,54 +23,60 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
 				throw new ConflictError("Email");
 			}
 			const passwordHash = await passwords.hash(input.password);
-
-			const pending = await pendings.upsert({
-				email: input.email,
-				passwordHash: passwordHash,
-				expiresAt: new Date(Date.now() + emailTtlMs),
-			});
-
-			const emailToken = tokens.signEmail(pending.id);
+			const emailToken = tokens.createEmailToken();
 			const link = `${clientUrl}/verify-email?token=${emailToken}`;
 
-			await mailer.sendVerificationEmail(pending.email, link);
+			await transaction(async (repositories) => {
+				const pending = await repositories.pendings.saveRegistration({
+					email: input.email,
+					passwordHash: passwordHash,
+					tokenHash: tokens.hash(emailToken),
+					expiresAt: new Date(Date.now() + emailTtlMs),
+				});
+
+				await mailer.sendVerificationEmail(pending.email, link);
+			});
 		},
 		async verifyEmail(token) {
-			const pendingId = tokens.verifyEmail(token);
-			const pending = await pendings.getById(pendingId);
+			const tokenHash = tokens.hash(token);
 
-			if (!pending) {
-				throw new UnauthorizedError("Invalid or expired link");
-			}
+			return transaction(async (repositories) => {
+				const pending =
+					await repositories.pendings.getByTokenHash(tokenHash);
 
-			if (pending.expiresAt.getTime() <= Date.now()) {
-				throw new UnauthorizedError("Invalid or expired link");
-			}
+				if (!pending) {
+					throw new UnauthorizedError("Invalid or expired link");
+				}
 
-			const user = await users.create({
-				email: pending.email,
-				passwordHash: pending.passwordHash,
+				if (pending.expiresAt.getTime() <= Date.now()) {
+					throw new UnauthorizedError("Invalid or expired link");
+				}
+
+				const user = await repositories.users.addUser({
+					email: pending.email,
+					passwordHash: pending.passwordHash,
+				});
+
+				await repositories.pendings.removeRegistration(pending.id);
+
+				const accessToken = tokens.signAccess(user.id);
+				const refreshToken = tokens.signRefresh(user.id);
+
+				await repositories.sessions.addSession({
+					userId: user.id,
+					tokenHash: tokens.hash(refreshToken),
+					expiresAt: new Date(Date.now() + refreshTtlMs),
+				});
+
+				return {
+					user: {
+						id: user.id,
+						email: user.email,
+					},
+					accessToken: accessToken,
+					refreshToken: refreshToken,
+				};
 			});
-
-			await pendings.deleteById(pending.id);
-
-			const accessToken = tokens.signAccess(user.id);
-			const refreshToken = tokens.signRefresh(user.id);
-
-			await sessions.create({
-				userId: user.id,
-				tokenHash: tokens.hash(refreshToken),
-				expiresAt: new Date(Date.now() + refreshTtlMs),
-			});
-
-			return {
-				user: {
-					id: user.id,
-					email: user.email,
-				},
-				accessToken: accessToken,
-				refreshToken: refreshToken,
-			};
 		},
 		async resendVerification(email) {
 			const pending = await pendings.getByEmail(email);
@@ -78,16 +85,17 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
 				return;
 			}
 
-			const updated = await pendings.upsert({
-				email: pending.email,
-				passwordHash: pending.passwordHash,
-				expiresAt: new Date(Date.now() + emailTtlMs),
-			});
-
-			const emailToken = tokens.signEmail(updated.id);
+			const emailToken = tokens.createEmailToken();
 			const link = `${clientUrl}/verify-email?token=${emailToken}`;
 
-			await mailer.sendVerificationEmail(updated.email, link);
+			await transaction(async (repositories) => {
+				await repositories.pendings.renewToken(pending.id, {
+					tokenHash: tokens.hash(emailToken),
+					expiresAt: new Date(Date.now() + emailTtlMs),
+				});
+
+				await mailer.sendVerificationEmail(pending.email, link);
+			});
 		},
 		async login(input) {
 			const user = await users.getByEmail(input.email);
@@ -102,7 +110,7 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
 			const accessToken = tokens.signAccess(user.id);
 			const refreshToken = tokens.signRefresh(user.id);
 
-			await sessions.create({
+			await sessions.addSession({
 				userId: user.id,
 				tokenHash: tokens.hash(refreshToken),
 				expiresAt: new Date(Date.now() + refreshTtlMs),
@@ -153,7 +161,7 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
 				return;
 			}
 
-			await sessions.deleteByHash(tokens.hash(refreshToken));
+			await sessions.removeSession(tokens.hash(refreshToken));
 		},
 
 		async me(id) {

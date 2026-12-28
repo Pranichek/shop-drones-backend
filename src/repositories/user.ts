@@ -1,12 +1,12 @@
 import type { UserRepository } from "../domain/user/repository.js";
-import { db } from "../prisma/db.js";
+import type { Database } from "../prisma/db.js";
 import { ConflictError } from "../shared/errors.js";
 
-export function createUserRepository(): UserRepository {
-	const users = db.orm.public.User;
+export function createUserRepository(database: Database): UserRepository {
+	const users = database.orm.public.User;
 
 	return {
-		async create(user) {
+		async addUser(user) {
 			try {
 				return await users.create(user);
 			} catch (error) {
