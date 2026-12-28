@@ -63,6 +63,13 @@
                   "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
+              },
+              "tokenHash": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
               }
             },
             "relations": {},
@@ -82,6 +89,9 @@
                 },
                 "passwordHash": {
                   "column": "passwordHash"
+                },
+                "tokenHash": {
+                  "column": "tokenHash"
                 }
               },
               "namespaceId": "public",
@@ -344,6 +354,11 @@
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "tokenHash": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
                 }
               },
               "foreignKeys": [],
@@ -357,6 +372,11 @@
                 {
                   "columns": [
                     "email"
+                  ]
+                },
+                {
+                  "columns": [
+                    "tokenHash"
                   ]
                 }
               ]
@@ -531,7 +551,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "f7f51810be9180accc0a730ff902c326946af4d5c2c2507425043e97256ae0da"
+    "storageHash": "f8bab77f9c46f27dfd9583327869fcdec325eaa8da33ac125cd019ec4a480d01"
   },
   "requiredCapabilities": [
     "conn.interactiveTransactions",

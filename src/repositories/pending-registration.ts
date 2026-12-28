@@ -1,24 +1,29 @@
 import type { PendingRegistrationRepository } from "../domain/pending-registration/repository.js";
-import { db } from "../prisma/db.js";
+import type { Database } from "../prisma/db.js";
 
-export function createPendingRegistrationRepository(): PendingRegistrationRepository {
-	const registrations = db.orm.public.PendingRegistration;
+export function createPendingRegistrationRepository(
+	database: Database,
+): PendingRegistrationRepository {
+	const registrations = database.orm.public.PendingRegistration;
 
 	return {
-		upsert({ email, passwordHash, expiresAt }) {
+		saveRegistration({ email, passwordHash, tokenHash, expiresAt }) {
 			return registrations.upsert({
 				conflictOn: { email },
-				create: { email, passwordHash, expiresAt },
-				update: { passwordHash, expiresAt },
+				create: { email, passwordHash, tokenHash, expiresAt },
+				update: { passwordHash, tokenHash, expiresAt },
 			});
 		},
-		getById(id) {
-			return registrations.where({ id }).first();
+		async renewToken(id, { tokenHash, expiresAt }) {
+			await registrations.where({ id }).update({ tokenHash, expiresAt });
 		},
 		getByEmail(email) {
 			return registrations.where({ email }).first();
 		},
-		async deleteById(id) {
+		getByTokenHash(tokenHash) {
+			return registrations.where({ tokenHash }).first();
+		},
+		async removeRegistration(id) {
 			await registrations.where({ id }).delete();
 		},
 	};

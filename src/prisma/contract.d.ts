@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'f7f51810be9180accc0a730ff902c326946af4d5c2c2507425043e97256ae0da'>;
+  StorageHashBase<'f8bab77f9c46f27dfd9583327869fcdec325eaa8da33ac125cd019ec4a480d01'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310'>;
@@ -309,6 +309,7 @@ export namespace Models {
     expiresAt: FieldOutputTypes['public']['PendingRegistration']['expiresAt'];
     id: FieldOutputTypes['public']['PendingRegistration']['id'];
     passwordHash: FieldOutputTypes['public']['PendingRegistration']['passwordHash'];
+    tokenHash: FieldOutputTypes['public']['PendingRegistration']['tokenHash'];
     readonly [RelationKeys]?: never;
   };
   export type public_RefreshSession = {
@@ -400,9 +401,18 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly tokenHash: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['email'] }];
+              uniques: readonly [
+                { readonly columns: readonly ['email'] },
+                { readonly columns: readonly ['tokenHash'] },
+              ];
               indexes: readonly [];
               foreignKeys: readonly [];
             };
@@ -595,6 +605,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly tokenHash: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
             };
             readonly relations: Record<string, never>;
             readonly storage: {
@@ -606,6 +620,7 @@ type ContractBase = Omit<
                 readonly expiresAt: { readonly column: 'expiresAt' };
                 readonly id: { readonly column: 'id' };
                 readonly passwordHash: { readonly column: 'passwordHash' };
+                readonly tokenHash: { readonly column: 'tokenHash' };
               };
             };
           };

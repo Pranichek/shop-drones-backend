@@ -1,11 +1,13 @@
 import type { RefreshSessionRepository } from "../domain/refresh-session/repository.js";
-import { db } from "../prisma/db.js";
+import type { Database } from "../prisma/db.js";
 
-export function createRefreshSessionRepository(): RefreshSessionRepository {
-	const sessions = db.orm.public.RefreshSession;
+export function createRefreshSessionRepository(
+	database: Database,
+): RefreshSessionRepository {
+	const sessions = database.orm.public.RefreshSession;
 
 	return {
-		async create(session) {
+		async addSession(session) {
 			await sessions.create(session);
 		},
 		getByHash(tokenHash) {
@@ -21,7 +23,7 @@ export function createRefreshSessionRepository(): RefreshSessionRepository {
 				.update({ tokenHash: newHash });
 			return session !== null;
 		},
-		async deleteByHash(tokenHash) {
+		async removeSession(tokenHash) {
 			await sessions.where({ tokenHash }).delete();
 		},
 	};

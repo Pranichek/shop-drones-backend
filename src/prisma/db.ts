@@ -14,4 +14,4 @@ export const db = postgres({
 	url: databaseUrl,
 });
 
-export type Database = typeof db;
+export type Database = Pick<typeof db, "orm">;

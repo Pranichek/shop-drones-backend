@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, randomUUID, randomBytes } from "node:crypto";
 import jwt from "jsonwebtoken";
 import type { TokenService } from "../services/auth/auth.types.js";
 import { UnauthorizedError } from "../shared/errors.js";
@@ -6,10 +6,8 @@ import { UnauthorizedError } from "../shared/errors.js";
 export interface TokenServiceOptions {
 	accessSecret: string;
 	refreshSecret: string;
-	emailSecret: string;
 	accessTtlMs: number;
 	refreshTtlMs: number;
-	emailTtlMs: number;
 }
 
 export function createTokenService(options: TokenServiceOptions): TokenService {
@@ -32,14 +30,8 @@ export function createTokenService(options: TokenServiceOptions): TokenService {
 			});
 			return token;
 		},
-		signEmail(pendingId) {
-			const token = jwt.sign({ type: "email" }, options.emailSecret, {
-				algorithm: "HS256",
-				subject: String(pendingId),
-				expiresIn: Math.floor(options.emailTtlMs / 1000),
-			});
-
-			return token;
+		createEmailToken() {
+			return randomBytes(32).toString("hex");
 		},
 		verifyAccess(token) {
 			try {
@@ -85,32 +77,6 @@ export function createTokenService(options: TokenServiceOptions): TokenService {
 				}
 
 				return userId;
-			} catch {
-				throw new UnauthorizedError();
-			}
-		},
-
-		verifyEmail(token) {
-			try {
-				const payload = jwt.verify(token, options.emailSecret, {
-					algorithms: ["HS256"],
-				});
-
-				if (
-					typeof payload === "string" ||
-					payload.type !== "email" ||
-					typeof payload.sub !== "string"
-				) {
-					throw new Error();
-				}
-
-				const pendingId = Number(payload.sub);
-
-				if (!Number.isSafeInteger(pendingId) || pendingId <= 0) {
-					throw new Error();
-				}
-
-				return pendingId;
 			} catch {
 				throw new UnauthorizedError();
 			}
